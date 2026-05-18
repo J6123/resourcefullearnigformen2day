@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Apps</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-color: #000000;
+      --tile-bg: linear-gradient(150deg, rgba(8, 14, 30, 0.98), rgba(4, 7, 17, 0.96));
+      --tile-bg-active: linear-gradient(150deg, rgba(13, 23, 45, 0.98), rgba(8, 11, 24, 0.96));
+      --tile-border: rgba(78, 201, 255, 0.32);
+      --tile-border-active: rgba(113, 242, 255, 0.92);
+      --tile-glow: rgba(16, 165, 255, 0.35);
+      --surface-bg: linear-gradient(180deg, rgba(8, 12, 22, 0.94), rgba(2, 5, 12, 0.9));
+      --surface-border: rgba(89, 213, 255, 0.2);
+      --brand-gradient: linear-gradient(90deg, #d7f9ff 0%, #8be6ff 32%, #c9b6ff 70%, #f3b8ff 100%);
+      --spin-a: rgba(95, 232, 255, 0.35);
+      --spin-b: rgba(158, 124, 255, 0.4);
+    }
+
+    body {
+      background: var(--bg-color);
+      font-family: Inter, Segoe UI, system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-color);
+      transform: none;
+      animation: none;
+      z-index: -3;
+    }
+
+    .scan {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(144, 222, 255, 0.05),
+        rgba(144, 222, 255, 0.05) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      mix-blend-mode: screen;
+      opacity: 0.1;
+      pointer-events: none;
+      z-index: -1;
+      display: none;
+    }
+
+    .halo {
+      position: fixed;
+      width: 42rem;
+      height: 42rem;
+      border-radius: 9999px;
+      filter: blur(95px);
+      opacity: 0.38;
+      pointer-events: none;
+      z-index: -2;
+      animation: floatHalo 12s ease-in-out infinite alternate;
+      display: none;
+    }
+
+    .halo-one {
+      background: radial-gradient(circle, rgba(0, 214, 255, 0.9), rgba(0, 214, 255, 0));
+      top: -18rem;
+      left: -14rem;
+    }
+
+    .halo-two {
+      background: radial-gradient(circle, rgba(166, 74, 255, 0.8), rgba(166, 74, 255, 0));
+      right: -16rem;
+      bottom: -20rem;
+      animation-delay: 2.5s;
+    }
+
+    .launch-tile {
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 rgba(0, 0, 0, 0);
+      transition: transform 180ms ease, box-shadow 220ms ease, border-color 220ms ease, background 220ms ease;
+      transform-origin: center;
+      overflow: hidden;
+    }
+
+    .launch-tile:hover,
+    .launch-tile:focus-visible {
+      outline: none;
+      transform: translateY(-5px) scale(1.01);
+    }
+
+    .launch-tile:hover,
+    .launch-tile:focus-visible,
+    .launch-tile.active {
+      border-color: var(--tile-border-active);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--tile-border-active) 70%, transparent), 0 16px 42px rgba(0, 0, 0, 0.6), 0 0 36px var(--tile-glow);
+      background: var(--tile-bg-active);
+    }
+
+    .launch-tile::before {
+      content: "";
+      position: absolute;
+      inset: -220%;
+      background: conic-gradient(from 0deg, transparent 0deg, var(--spin-a) 70deg, var(--spin-b) 135deg, transparent 205deg);
+      opacity: 0;
+      animation: spin 5s linear infinite;
+      pointer-events: none;
+    }
+
+    .launch-tile::after {
+      content: "";
+      position: absolute;
+      inset: -120% auto auto -25%;
+      width: 45%;
+      height: 300%;
+      transform: rotate(18deg);
+      background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.2), transparent);
+      opacity: 0;
+      transition: opacity 220ms ease;
+      pointer-events: none;
+    }
+
+    .launch-tile:hover::after,
+    .launch-tile.active::after {
+      opacity: 1;
+      animation: sweep 900ms ease;
+    }
+
+    .launch-tile:hover::before,
+    .launch-tile.active::before {
+      opacity: 1;
+    }
+
+    .surface {
+      background: var(--surface-bg);
+      border: 1px solid var(--surface-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 28px 60px rgba(0, 0, 0, 0.42);
+    }
+
+    .brand-title {
+      background: var(--brand-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 28px rgba(110, 227, 255, 0.2);
+      letter-spacing: 0.08em;
+    }
+
+    .hero-enter {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: reveal 650ms ease forwards;
+    }
+
+    .hero-enter.delay {
+      animation-delay: 160ms;
+    }
+
+    .theme-chip {
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      transition: border-color 180ms ease, transform 180ms ease;
+    }
+
+    .theme-chip:hover,
+    .theme-chip:focus-visible,
+    .theme-chip.active {
+      border-color: rgba(125, 211, 252, 0.9);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .action-btn {
+      border: 1px solid color-mix(in srgb, var(--tile-border-active) 60%, transparent);
+      background: color-mix(in srgb, var(--spin-a) 24%, transparent);
+      color: color-mix(in srgb, var(--tile-border-active) 70%, #ffffff 30%);
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .action-btn:hover,
+    .action-btn:focus-visible {
+      background: color-mix(in srgb, var(--spin-a) 36%, transparent);
+      border-color: var(--tile-border-active);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .icon-action-btn {
+      border: 1px solid color-mix(in srgb, var(--tile-border-active) 60%, transparent);
+      background: color-mix(in srgb, var(--spin-b) 24%, transparent);
+      color: color-mix(in srgb, var(--tile-border-active) 70%, #ffffff 30%);
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .icon-action-btn:hover,
+    .icon-action-btn:focus-visible {
+      background: color-mix(in srgb, var(--spin-b) 36%, transparent);
+      border-color: var(--tile-border-active);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .entry-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+      background: #fff;
+      transition: opacity 320ms ease, visibility 320ms ease;
+    }
+
+    .entry-gate.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .gate-shell {
+      width: min(52rem, 100%);
+      border: 1px solid #d1d5db;
+      background: #fff;
+      box-shadow: 0 24px 68px rgba(0, 0, 0, 0.14);
+    }
+
+    @keyframes drift {
+      from {
+        background-position: center 48%;
+      }
+      to {
+        background-position: center 56%;
+      }
+    }
+
+    @keyframes floatHalo {
+      from {
+        transform: translate(0, 0);
+      }
+      to {
+        transform: translate(20px, -18px);
+      }
+    }
+
+    @keyframes reveal {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes sweep {
+      from {
+        transform: translateX(-40%) rotate(18deg);
+      }
+      to {
+        transform: translateX(240%) rotate(18deg);
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+  </style>
+</head>
+<body class="text-slate-100">
+  <div class="scene" aria-hidden="true"></div>
+  <div class="halo halo-one" aria-hidden="true"></div>
+  <div class="halo halo-two" aria-hidden="true"></div>
+  <div class="scan" aria-hidden="true"></div>
+
+  <section id="entryGate" class="entry-gate" aria-label="Entry article">
+    <article class="gate-shell rounded-lg p-5 sm:p-7">
+      <h2 class="text-3xl font-black tracking-wide text-slate-900 sm:text-4xl">How Many People Are On Earth?</h2>
+      <input id="gateAnswerInput" class="mt-5 h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-base text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300" placeholder="Type answer" />
+    </article>
+  </section>
+
+  <main class="h-screen w-screen p-4 sm:p-6 lg:p-7">
+    <section class="mx-auto flex h-full max-w-6xl flex-col gap-4">
+      <header class="hero-enter flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="brand-title text-4xl font-[950] uppercase sm:text-5xl">Ultra Launcher</h1>
+        </div>
+        <div id="timePanel" class="text-right">
+          <p id="clock" class="text-2xl font-semibold text-cyan-100">00:00</p>
+          <p id="date" class="text-sm text-slate-300/85">---</p>
+        </div>
+      </header>
+
+      <section class="hero-enter delay flex flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="searchInput" type="text" placeholder="Search websites..." class="h-11 w-full max-w-sm rounded-md border border-cyan-300/30 bg-slate-950/55 px-4 text-sm text-slate-100 placeholder:text-slate-400 focus:border-cyan-300/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35" />
+          <button id="addSiteButton" class="action-btn h-11 rounded-md px-5 text-sm font-semibold tracking-wide">Add Custom Site</button>
+          <button id="htmlOpenerButton" class="action-btn h-11 rounded-md px-5 text-sm font-semibold tracking-wide">HTML Opener</button>
+          <button id="cloakLauncherButton" class="action-btn h-11 rounded-md px-5 text-sm font-semibold tracking-wide">Cloak</button>
+          <button id="settingsButton" aria-label="Open settings" class="icon-action-btn grid h-11 w-11 place-items-center rounded-md">
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317a1.724 1.724 0 0 1 3.35 0 1.724 1.724 0 0 0 2.573 1.066 1.724 1.724 0 0 1 2.898 1.933 1.724 1.724 0 0 0 .753 2.501 1.724 1.724 0 0 1 0 3.366 1.724 1.724 0 0 0-.753 2.5 1.724 1.724 0 0 1-2.898 1.934 1.724 1.724 0 0 0-2.573 1.066 1.724 1.724 0 0 1-3.35 0 1.724 1.724 0 0 0-2.573-1.066 1.724 1.724 0 0 1-2.898-1.933 1.724 1.724 0 0 0-.753-2.5 1.724 1.724 0 0 1 0-3.366 1.724 1.724 0 0 0 .753-2.501 1.724 1.724 0 0 1 2.898-1.933 1.724 1.724 0 0 0 2.573-1.066Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15.25a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="surface min-h-0 flex-1 overflow-hidden rounded-lg p-2.5 sm:p-3 backdrop-blur-[2px]">
+        <div id="tileGrid" class="grid h-full grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="siteDialog" class="w-[min(92vw,32rem)] rounded-lg border border-cyan-300/40 bg-slate-950/95 p-0 text-slate-100 backdrop:bg-black/70">
+    <form method="dialog" class="p-5 sm:p-6">
+      <h2 class="text-2xl font-bold tracking-wide">Add Website</h2>
+      <p class="mt-1 text-sm text-slate-300">Save a custom link to your launchpad.</p>
+
+      <label class="mt-4 block text-sm">Title
+        <input id="siteTitle" required class="mt-2 h-11 w-full rounded-md border border-cyan-300/30 bg-slate-900/70 px-3 focus:border-cyan-300/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35" placeholder="Example: Docs" />
+      </label>
+
+      <label class="mt-4 block text-sm">URL
+        <input id="siteUrl" required class="mt-2 h-11 w-full rounded-md border border-cyan-300/30 bg-slate-900/70 px-3 focus:border-cyan-300/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35" placeholder="example.com" />
+      </label>
+
+      <div class="mt-6 flex justify-end gap-3">
+        <button value="cancel" class="h-10 rounded-md border border-slate-500/35 px-4 text-sm text-slate-200 transition hover:bg-slate-800/70">Cancel</button>
+        <button id="saveSiteButton" value="default" class="h-10 rounded-md border border-cyan-300/40 bg-cyan-400/20 px-4 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/30">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="htmlDialog" class="w-[min(94vw,58rem)] rounded-lg border border-amber-300/40 bg-slate-950/95 p-0 text-slate-100 backdrop:bg-black/75">
+    <form method="dialog" class="p-5 sm:p-6">
+      <h2 class="text-2xl font-bold tracking-wide">HTML Opener</h2>
+      <p class="mt-1 text-sm text-slate-300">Paste HTML, then open it in a fresh about:blank tab.</p>
+      <label class="mt-4 block text-sm">HTML Code
+        <textarea id="htmlCodeInput" class="mt-2 min-h-56 w-full rounded-md border border-amber-300/30 bg-slate-900/70 p-3 font-mono text-xs leading-relaxed focus:border-amber-300/70 focus:outline-none focus:ring-2 focus:ring-amber-300/35" placeholder="<!DOCTYPE html><html><body><h1>Hello</h1></body></html>"></textarea>
+      </label>
+      <div class="mt-5 flex justify-end gap-3">
+        <button value="cancel" class="h-10 rounded-md border border-slate-500/35 px-4 text-sm text-slate-200 transition hover:bg-slate-800/70">Cancel</button>
+        <button id="openHtmlButton" value="default" class="h-10 rounded-md border border-amber-300/45 bg-amber-500/20 px-4 text-sm font-semibold text-amber-100 transition hover:bg-amber-500/30">Open</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog" class="w-[min(94vw,56rem)] rounded-lg border border-sky-300/40 bg-slate-950/95 p-0 text-slate-100 backdrop:bg-black/75">
+    <form method="dialog" class="p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold tracking-wide">Launcher Settings</h2>
+          <p class="mt-1 text-sm text-slate-300">Themes, tab behavior, and layout controls.</p>
+        </div>
+        <button value="cancel" class="h-10 rounded-md border border-slate-500/35 px-4 text-sm text-slate-200 transition hover:bg-slate-800/70">Close</button>
+      </div>
+
+      <section class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="block text-sm">Tab Name
+          <input id="tabNameInput" class="mt-2 h-11 w-full rounded-md border border-cyan-300/30 bg-slate-900/70 px-3 focus:border-cyan-300/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35" placeholder="My Apps" />
+        </label>
+        <div class="grid gap-2 rounded-md border border-slate-600/35 bg-slate-900/45 p-3">
+          <label class="flex items-center gap-2 text-sm">
+            <input id="cloakToggle" type="checkbox" class="h-4 w-4 accent-cyan-300" checked />
+            Open sites in cloaked about:blank tab
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input id="clockToggle" type="checkbox" class="h-4 w-4 accent-cyan-300" checked />
+            Show clock on header
+          </label>
+        </div>
+      </section>
+
+      <h3 class="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">Themes</h3>
+      <div id="themeGrid" class="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div class="mt-5 flex justify-end">
+        <button id="resetDefaultsButton" type="button" class="h-10 rounded-md border border-rose-300/45 bg-rose-500/20 px-4 text-sm font-semibold text-rose-100 transition hover:bg-rose-500/30">Reset To Default</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const starterSites = [
+      {
+        title: "Carbon Games",
+        url: "https://botnom.github.io/Carbon-games/",
+        subtitle: "Featured link",
+        accent: "from-cyan-500/25 to-fuchsia-400/15"
+      },
+      {
+        title: "Frosted",
+        url: "https://unpkg.com/searchfrosted@1.0.5/chudding.svg",
+        subtitle: "Frosted asset",
+        accent: "from-sky-400/25 to-indigo-300/15"
+      },
+      {
+        title: "Easemate AI",
+        url: "http://easemate.ai/ai-chat",
+        subtitle: "AI chat",
+        accent: "from-cyan-400/25 to-blue-300/15"
+      },
+      {
+        title: "Slope",
+        url: "https://slopeio.org/",
+        subtitle: "Arcade",
+        accent: "from-pink-400/25 to-purple-300/15"
+      },
+      {
+        title: "Snow Rider",
+        url: "https://snowriderx.github.io/",
+        subtitle: "Arcade",
+        accent: "from-cyan-400/25 to-indigo-300/15"
+      },
+      {
+        title: "Lemon Chat",
+        url: "https://j6123.github.io/super-duper-bassoon/",
+        subtitle: "Chat",
+        accent: "from-yellow-400/25 to-lime-300/15"
+      },
+      {
+        title: "SnapBox",
+        url: "https://j6123.github.io/SnapBox/",
+        subtitle: "Utility",
+        accent: "from-sky-400/25 to-cyan-300/15"
+      },
+      {
+        title: "Stickman Hook",
+        url: "https://bhgfvdcsx.github.io/Stickman-Hook/",
+        subtitle: "Arcade run",
+        accent: "from-lime-400/25 to-cyan-300/15"
+      },
+      {
+        title: "Hill Climb Racing",
+        url: "https://pizzaedition.win/g/hillclimbracing",
+        subtitle: "Driving challenge",
+        accent: "from-emerald-400/25 to-teal-300/15"
+      },
+      {
+        title: "Minecraft",
+        url: "https://d1tm91r4ytbt54.cloudfront.net/2779cbcb-a02f-48a3-9e2e-95a8d123d165/1685483461665/web/index.html",
+        subtitle: "Block world",
+        accent: "from-green-400/25 to-emerald-300/15"
+      },
+      {
+        title: "Master Cheats",
+        url: "https://botnom.github.io/calculator-son/",
+        subtitle: "Utility hub",
+        accent: "from-violet-400/25 to-fuchsia-300/15"
+      },
+      {
+        title: "Pizza Edition",
+        url: "pizzaedition.win",
+        subtitle: "Arcade run",
+        accent: "from-amber-400/25 to-rose-300/15"
+      }
+    ];
+
+    const grid = document.getElementById("tileGrid");
+    const searchInput = document.getElementById("searchInput");
+    const dialog = document.getElementById("siteDialog");
+    const htmlDialog = document.getElementById("htmlDialog");
+    const settingsDialog = document.getElementById("settingsDialog");
+    const addSiteButton = document.getElementById("addSiteButton");
+    const htmlOpenerButton = document.getElementById("htmlOpenerButton");
+    const cloakLauncherButton = document.getElementById("cloakLauncherButton");
+    const settingsButton = document.getElementById("settingsButton");
+    const saveSiteButton = document.getElementById("saveSiteButton");
+    const openHtmlButton = document.getElementById("openHtmlButton");
+    const htmlCodeInput = document.getElementById("htmlCodeInput");
+    const resetDefaultsButton = document.getElementById("resetDefaultsButton");
+    const siteTitleInput = document.getElementById("siteTitle");
+    const siteUrlInput = document.getElementById("siteUrl");
+    const themeGrid = document.getElementById("themeGrid");
+    const tabNameInput = document.getElementById("tabNameInput");
+    const cloakToggle = document.getElementById("cloakToggle");
+    const clockToggle = document.getElementById("clockToggle");
+    const timePanel = document.getElementById("timePanel");
+    const entryGate = document.getElementById("entryGate");
+    const gateAnswerInput = document.getElementById("gateAnswerInput");
+
+    const themes = [
+      {
+        id: "midnight-neon",
+        name: "Midnight Neon",
+        vars: {
+          "--bg-color": "#000000",
+          "--tile-bg": "linear-gradient(150deg, rgba(8, 14, 30, 0.98), rgba(4, 7, 17, 0.96))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(13, 23, 45, 0.98), rgba(8, 11, 24, 0.96))",
+          "--tile-border": "rgba(78, 201, 255, 0.32)",
+          "--tile-border-active": "rgba(113, 242, 255, 0.92)",
+          "--tile-glow": "rgba(16, 165, 255, 0.35)",
+          "--surface-bg": "linear-gradient(180deg, rgba(8, 12, 22, 0.94), rgba(2, 5, 12, 0.9))",
+          "--surface-border": "rgba(89, 213, 255, 0.2)",
+          "--brand-gradient": "linear-gradient(90deg, #d7f9ff 0%, #8be6ff 32%, #c9b6ff 70%, #f3b8ff 100%)",
+          "--spin-a": "rgba(95, 232, 255, 0.35)",
+          "--spin-b": "rgba(158, 124, 255, 0.4)"
+        }
+      },
+      {
+        id: "plasma",
+        name: "Plasma Flux",
+        vars: {
+          "--bg-color": "#060008",
+          "--tile-bg": "linear-gradient(150deg, rgba(35, 6, 42, 0.96), rgba(11, 6, 25, 0.96))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(51, 10, 63, 0.98), rgba(18, 8, 34, 0.96))",
+          "--tile-border": "rgba(234, 80, 255, 0.38)",
+          "--tile-border-active": "rgba(255, 140, 254, 0.92)",
+          "--tile-glow": "rgba(240, 70, 255, 0.36)",
+          "--surface-bg": "linear-gradient(180deg, rgba(25, 5, 36, 0.94), rgba(10, 2, 20, 0.92))",
+          "--surface-border": "rgba(229, 125, 255, 0.26)",
+          "--brand-gradient": "linear-gradient(90deg, #ffd2fb 0%, #ff8ff1 30%, #c68bff 68%, #80d8ff 100%)",
+          "--spin-a": "rgba(255, 128, 244, 0.4)",
+          "--spin-b": "rgba(145, 111, 255, 0.45)"
+        }
+      },
+      {
+        id: "ember",
+        name: "Ember Core",
+        vars: {
+          "--bg-color": "#090200",
+          "--tile-bg": "linear-gradient(150deg, rgba(45, 12, 3, 0.97), rgba(20, 5, 2, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(66, 20, 7, 0.99), rgba(30, 8, 4, 0.98))",
+          "--tile-border": "rgba(255, 145, 90, 0.38)",
+          "--tile-border-active": "rgba(255, 190, 127, 0.95)",
+          "--tile-glow": "rgba(255, 126, 57, 0.38)",
+          "--surface-bg": "linear-gradient(180deg, rgba(34, 8, 3, 0.95), rgba(16, 4, 2, 0.93))",
+          "--surface-border": "rgba(255, 160, 109, 0.25)",
+          "--brand-gradient": "linear-gradient(90deg, #ffe4c6 0%, #ffb276 35%, #ff7f73 70%, #ff5fbc 100%)",
+          "--spin-a": "rgba(255, 174, 100, 0.42)",
+          "--spin-b": "rgba(255, 89, 89, 0.4)"
+        }
+      },
+      {
+        id: "arctic",
+        name: "Arctic Pulse",
+        vars: {
+          "--bg-color": "#02060a",
+          "--tile-bg": "linear-gradient(150deg, rgba(8, 24, 34, 0.98), rgba(5, 10, 17, 0.96))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(10, 36, 50, 0.98), rgba(6, 15, 24, 0.96))",
+          "--tile-border": "rgba(138, 234, 255, 0.45)",
+          "--tile-border-active": "rgba(183, 244, 255, 0.95)",
+          "--tile-glow": "rgba(104, 224, 255, 0.4)",
+          "--surface-bg": "linear-gradient(180deg, rgba(7, 22, 31, 0.95), rgba(3, 8, 15, 0.94))",
+          "--surface-border": "rgba(157, 235, 255, 0.32)",
+          "--brand-gradient": "linear-gradient(90deg, #ffffff 0%, #b6eeff 40%, #85dcff 70%, #9fbdff 100%)",
+          "--spin-a": "rgba(177, 245, 255, 0.42)",
+          "--spin-b": "rgba(123, 185, 255, 0.35)"
+        }
+      },
+      {
+        id: "synthwave",
+        name: "Synthwave",
+        vars: {
+          "--bg-color": "#05020b",
+          "--tile-bg": "linear-gradient(150deg, rgba(28, 8, 46, 0.97), rgba(8, 4, 24, 0.96))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(41, 10, 65, 0.99), rgba(11, 5, 30, 0.96))",
+          "--tile-border": "rgba(192, 112, 255, 0.38)",
+          "--tile-border-active": "rgba(255, 152, 242, 0.95)",
+          "--tile-glow": "rgba(245, 87, 255, 0.38)",
+          "--surface-bg": "linear-gradient(180deg, rgba(22, 7, 39, 0.95), rgba(8, 3, 18, 0.93))",
+          "--surface-border": "rgba(219, 139, 255, 0.26)",
+          "--brand-gradient": "linear-gradient(90deg, #ffd8f7 0%, #f7a4ff 36%, #bc7bff 70%, #5ecbff 100%)",
+          "--spin-a": "rgba(254, 133, 255, 0.44)",
+          "--spin-b": "rgba(99, 130, 255, 0.38)"
+        }
+      },
+      {
+        id: "matrix",
+        name: "Matrix",
+        vars: {
+          "--bg-color": "#010603",
+          "--tile-bg": "linear-gradient(150deg, rgba(5, 25, 11, 0.98), rgba(2, 12, 5, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(7, 37, 15, 0.98), rgba(2, 17, 7, 0.95))",
+          "--tile-border": "rgba(83, 231, 129, 0.35)",
+          "--tile-border-active": "rgba(127, 255, 169, 0.92)",
+          "--tile-glow": "rgba(53, 234, 112, 0.34)",
+          "--surface-bg": "linear-gradient(180deg, rgba(4, 19, 9, 0.95), rgba(1, 9, 4, 0.93))",
+          "--surface-border": "rgba(102, 250, 147, 0.22)",
+          "--brand-gradient": "linear-gradient(90deg, #e4ffe6 0%, #9effaf 40%, #59ee83 75%, #2ad86b 100%)",
+          "--spin-a": "rgba(99, 255, 142, 0.4)",
+          "--spin-b": "rgba(53, 200, 106, 0.35)"
+        }
+      },
+      {
+        id: "royal",
+        name: "Royal Void",
+        vars: {
+          "--bg-color": "#060512",
+          "--tile-bg": "linear-gradient(150deg, rgba(16, 18, 62, 0.97), rgba(8, 8, 29, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(24, 30, 92, 0.98), rgba(10, 12, 42, 0.96))",
+          "--tile-border": "rgba(121, 154, 255, 0.36)",
+          "--tile-border-active": "rgba(159, 190, 255, 0.93)",
+          "--tile-glow": "rgba(104, 132, 255, 0.36)",
+          "--surface-bg": "linear-gradient(180deg, rgba(12, 15, 50, 0.94), rgba(6, 7, 23, 0.92))",
+          "--surface-border": "rgba(127, 163, 255, 0.24)",
+          "--brand-gradient": "linear-gradient(90deg, #f0f4ff 0%, #b6c7ff 38%, #96a9ff 70%, #a78dff 100%)",
+          "--spin-a": "rgba(140, 171, 255, 0.4)",
+          "--spin-b": "rgba(165, 130, 255, 0.38)"
+        }
+      },
+      {
+        id: "sunset",
+        name: "Sunset Boost",
+        vars: {
+          "--bg-color": "#100607",
+          "--tile-bg": "linear-gradient(150deg, rgba(46, 14, 21, 0.97), rgba(19, 8, 13, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(68, 18, 29, 0.98), rgba(26, 9, 17, 0.95))",
+          "--tile-border": "rgba(255, 145, 172, 0.37)",
+          "--tile-border-active": "rgba(255, 186, 166, 0.93)",
+          "--tile-glow": "rgba(255, 125, 120, 0.36)",
+          "--surface-bg": "linear-gradient(180deg, rgba(33, 10, 16, 0.95), rgba(13, 4, 8, 0.93))",
+          "--surface-border": "rgba(255, 154, 150, 0.25)",
+          "--brand-gradient": "linear-gradient(90deg, #ffe7d5 0%, #ffbc9e 35%, #ff8f9e 68%, #ff73d7 100%)",
+          "--spin-a": "rgba(255, 196, 125, 0.4)",
+          "--spin-b": "rgba(255, 126, 170, 0.38)"
+        }
+      },
+      {
+        id: "slate",
+        name: "Slate Edge",
+        vars: {
+          "--bg-color": "#020407",
+          "--tile-bg": "linear-gradient(150deg, rgba(26, 34, 46, 0.97), rgba(12, 17, 25, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(35, 46, 63, 0.98), rgba(14, 21, 31, 0.96))",
+          "--tile-border": "rgba(165, 184, 204, 0.34)",
+          "--tile-border-active": "rgba(207, 224, 241, 0.93)",
+          "--tile-glow": "rgba(160, 187, 218, 0.32)",
+          "--surface-bg": "linear-gradient(180deg, rgba(19, 26, 38, 0.94), rgba(9, 13, 20, 0.92))",
+          "--surface-border": "rgba(161, 184, 206, 0.24)",
+          "--brand-gradient": "linear-gradient(90deg, #f7fbff 0%, #ccd8e7 40%, #a6bad4 70%, #98aee0 100%)",
+          "--spin-a": "rgba(204, 224, 245, 0.42)",
+          "--spin-b": "rgba(156, 176, 211, 0.35)"
+        }
+      },
+      {
+        id: "toxic",
+        name: "Toxic Lime",
+        vars: {
+          "--bg-color": "#080b01",
+          "--tile-bg": "linear-gradient(150deg, rgba(28, 40, 4, 0.97), rgba(12, 20, 2, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(42, 58, 6, 0.98), rgba(16, 28, 3, 0.96))",
+          "--tile-border": "rgba(197, 255, 94, 0.37)",
+          "--tile-border-active": "rgba(224, 255, 132, 0.94)",
+          "--tile-glow": "rgba(182, 245, 54, 0.38)",
+          "--surface-bg": "linear-gradient(180deg, rgba(20, 30, 3, 0.94), rgba(8, 15, 2, 0.92))",
+          "--surface-border": "rgba(199, 255, 105, 0.24)",
+          "--brand-gradient": "linear-gradient(90deg, #f8ffd0 0%, #d6ff84 35%, #b6ff5d 70%, #81f63f 100%)",
+          "--spin-a": "rgba(235, 255, 128, 0.45)",
+          "--spin-b": "rgba(164, 238, 49, 0.38)"
+        }
+      },
+      {
+        id: "oceanic",
+        name: "Oceanic",
+        vars: {
+          "--bg-color": "#01070d",
+          "--tile-bg": "linear-gradient(150deg, rgba(4, 28, 46, 0.97), rgba(2, 13, 24, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(6, 41, 66, 0.98), rgba(2, 18, 32, 0.95))",
+          "--tile-border": "rgba(95, 201, 255, 0.38)",
+          "--tile-border-active": "rgba(132, 233, 255, 0.94)",
+          "--tile-glow": "rgba(70, 180, 255, 0.36)",
+          "--surface-bg": "linear-gradient(180deg, rgba(3, 23, 40, 0.94), rgba(1, 10, 20, 0.92))",
+          "--surface-border": "rgba(102, 206, 255, 0.24)",
+          "--brand-gradient": "linear-gradient(90deg, #ddf9ff 0%, #9fe9ff 38%, #67c8ff 70%, #5cb3ff 100%)",
+          "--spin-a": "rgba(131, 234, 255, 0.42)",
+          "--spin-b": "rgba(89, 155, 255, 0.38)"
+        }
+      },
+      {
+        id: "mono",
+        name: "Mono Ice",
+        vars: {
+          "--bg-color": "#060606",
+          "--tile-bg": "linear-gradient(150deg, rgba(33, 33, 33, 0.97), rgba(14, 14, 14, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(44, 44, 44, 0.98), rgba(19, 19, 19, 0.96))",
+          "--tile-border": "rgba(199, 199, 199, 0.36)",
+          "--tile-border-active": "rgba(238, 238, 238, 0.95)",
+          "--tile-glow": "rgba(201, 201, 201, 0.28)",
+          "--surface-bg": "linear-gradient(180deg, rgba(24, 24, 24, 0.94), rgba(9, 9, 9, 0.92))",
+          "--surface-border": "rgba(188, 188, 188, 0.23)",
+          "--brand-gradient": "linear-gradient(90deg, #ffffff 0%, #dcdcdc 40%, #b8b8b8 70%, #f2f2f2 100%)",
+          "--spin-a": "rgba(236, 236, 236, 0.4)",
+          "--spin-b": "rgba(177, 177, 177, 0.35)"
+        }
+      },
+      {
+        id: "candy",
+        name: "Candy Burst",
+        vars: {
+          "--bg-color": "#0d0310",
+          "--tile-bg": "linear-gradient(150deg, rgba(54, 9, 50, 0.97), rgba(21, 4, 24, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(73, 11, 64, 0.98), rgba(27, 5, 30, 0.96))",
+          "--tile-border": "rgba(255, 125, 204, 0.4)",
+          "--tile-border-active": "rgba(255, 174, 221, 0.95)",
+          "--tile-glow": "rgba(255, 102, 197, 0.36)",
+          "--surface-bg": "linear-gradient(180deg, rgba(38, 8, 36, 0.94), rgba(14, 3, 17, 0.92))",
+          "--surface-border": "rgba(255, 137, 211, 0.24)",
+          "--brand-gradient": "linear-gradient(90deg, #ffe0f1 0%, #ffafe4 35%, #ffa0bf 70%, #ff89ef 100%)",
+          "--spin-a": "rgba(255, 168, 229, 0.42)",
+          "--spin-b": "rgba(255, 113, 177, 0.37)"
+        }
+      },
+      {
+        id: "forest",
+        name: "Forest Drive",
+        vars: {
+          "--bg-color": "#030b06",
+          "--tile-bg": "linear-gradient(150deg, rgba(8, 35, 19, 0.97), rgba(3, 16, 9, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(11, 49, 27, 0.98), rgba(4, 21, 12, 0.96))",
+          "--tile-border": "rgba(95, 227, 160, 0.37)",
+          "--tile-border-active": "rgba(139, 248, 192, 0.94)",
+          "--tile-glow": "rgba(68, 206, 141, 0.35)",
+          "--surface-bg": "linear-gradient(180deg, rgba(7, 27, 15, 0.94), rgba(2, 12, 7, 0.92))",
+          "--surface-border": "rgba(104, 232, 170, 0.23)",
+          "--brand-gradient": "linear-gradient(90deg, #e2ffe8 0%, #a6f5c2 35%, #6de4a1 70%, #61d88d 100%)",
+          "--spin-a": "rgba(148, 255, 199, 0.42)",
+          "--spin-b": "rgba(72, 198, 132, 0.37)"
+        }
+      },
+      {
+        id: "lava",
+        name: "Lava Rush",
+        vars: {
+          "--bg-color": "#120300",
+          "--tile-bg": "linear-gradient(150deg, rgba(56, 12, 2, 0.97), rgba(23, 6, 2, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(78, 16, 3, 0.98), rgba(32, 8, 2, 0.96))",
+          "--tile-border": "rgba(255, 111, 61, 0.39)",
+          "--tile-border-active": "rgba(255, 152, 103, 0.95)",
+          "--tile-glow": "rgba(255, 102, 46, 0.39)",
+          "--surface-bg": "linear-gradient(180deg, rgba(41, 9, 3, 0.94), rgba(16, 4, 2, 0.92))",
+          "--surface-border": "rgba(255, 126, 78, 0.25)",
+          "--brand-gradient": "linear-gradient(90deg, #ffe3d5 0%, #ffb08c 34%, #ff734f 70%, #ff542f 100%)",
+          "--spin-a": "rgba(255, 172, 110, 0.44)",
+          "--spin-b": "rgba(255, 84, 39, 0.39)"
+        }
+      },
+      {
+        id: "aurora",
+        name: "Aurora",
+        vars: {
+          "--bg-color": "#02070f",
+          "--tile-bg": "linear-gradient(150deg, rgba(7, 30, 43, 0.97), rgba(5, 11, 22, 0.95))",
+          "--tile-bg-active": "linear-gradient(150deg, rgba(12, 42, 62, 0.98), rgba(8, 16, 31, 0.96))",
+          "--tile-border": "rgba(100, 246, 211, 0.36)",
+          "--tile-border-active": "rgba(147, 255, 225, 0.94)",
+          "--tile-glow": "rgba(90, 241, 198, 0.36)",
+          "--surface-bg": "linear-gradient(180deg, rgba(8, 27, 38, 0.94), rgba(4, 12, 22, 0.92))",
+          "--surface-border": "rgba(107, 247, 218, 0.24)",
+          "--brand-gradient": "linear-gradient(90deg, #e3fff7 0%, #9afbe7 32%, #7de7ff 66%, #afa2ff 100%)",
+          "--spin-a": "rgba(136, 255, 230, 0.43)",
+          "--spin-b": "rgba(123, 155, 255, 0.37)"
+        }
+      }
+    ];
+
+    let allSites = [];
+    let filteredSites = [];
+    let activeIndex = 0;
+    const DEFAULT_THEME_ID = "midnight-neon";
+    const DEFAULT_TAB_NAME = "My Apps";
+    let activeThemeId = DEFAULT_THEME_ID;
+    let launcherTabName = DEFAULT_TAB_NAME;
+    let useCloakedTabs = true;
+    let showHeaderClock = true;
+    let hasEnteredLauncher = false;
+
+    function loadCustomSites() {
+      try {
+        const stored = localStorage.getItem("ultra-launcher-custom-sites");
+        const parsed = stored ? JSON.parse(stored) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    const customSites = loadCustomSites();
+    allSites = [...starterSites, ...customSites];
+
+    function applyTheme(themeId) {
+      const theme = themes.find((item) => item.id === themeId) || themes[0];
+      const root = document.documentElement;
+      Object.entries(theme.vars).forEach(([key, value]) => {
+        root.style.setProperty(key, value);
+      });
+
+      activeThemeId = theme.id;
+      localStorage.setItem("ultra-launcher-theme", theme.id);
+      [...themeGrid.querySelectorAll(".theme-chip")].forEach((button) => {
+        button.classList.toggle("active", button.dataset.themeId === theme.id);
+      });
+    }
+
+    function loadUiSettings() {
+      try {
+        const raw = localStorage.getItem("ultra-launcher-settings");
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          tabName: typeof parsed.tabName === "string" && parsed.tabName.trim() ? parsed.tabName.trim() : DEFAULT_TAB_NAME,
+          cloak: parsed.cloak !== false,
+          showClock: parsed.showClock !== false
+        };
+      } catch {
+        return { tabName: DEFAULT_TAB_NAME, cloak: true, showClock: true };
+      }
+    }
+
+    function saveUiSettings() {
+      const data = {
+        tabName: launcherTabName,
+        cloak: useCloakedTabs,
+        showClock: showHeaderClock
+      };
+      localStorage.setItem("ultra-launcher-settings", JSON.stringify(data));
+    }
+
+    function applyUiSettings() {
+      document.title = launcherTabName;
+      timePanel.classList.toggle("hidden", !showHeaderClock);
+      tabNameInput.value = launcherTabName;
+      cloakToggle.checked = useCloakedTabs;
+      clockToggle.checked = showHeaderClock;
+    }
+
+    function enterLauncher() {
+      if (hasEnteredLauncher) return;
+      hasEnteredLauncher = true;
+      entryGate.classList.add("hidden");
+    }
+
+    function checkGateAnswer() {
+      if (gateAnswerInput.value.trim().toLowerCase() === "son") {
+        enterLauncher();
+      }
+    }
+
+    function renderThemeOptions() {
+      themeGrid.innerHTML = "";
+      themes.forEach((theme) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.dataset.themeId = theme.id;
+        chip.className = "theme-chip rounded-md bg-slate-900/70 p-3 text-left";
+        chip.innerHTML = `
+          <p class="text-sm font-semibold text-slate-100">${theme.name}</p>
+          <div class="mt-2 flex gap-1.5">
+            <span class="h-3 w-10 rounded" style="background:${theme.vars["--tile-border-active"]}"></span>
+            <span class="h-3 w-10 rounded" style="background:${theme.vars["--spin-a"]}"></span>
+            <span class="h-3 w-10 rounded" style="background:${theme.vars["--spin-b"]}"></span>
+          </div>
+        `;
+        chip.addEventListener("click", () => applyTheme(theme.id));
+        themeGrid.appendChild(chip);
+      });
+    }
+
+    function initTheme() {
+      renderThemeOptions();
+      const storedTheme = localStorage.getItem("ultra-launcher-theme");
+      applyTheme(storedTheme || DEFAULT_THEME_ID);
+    }
+
+    function initUiSettings() {
+      const settings = loadUiSettings();
+      launcherTabName = settings.tabName;
+      useCloakedTabs = settings.cloak;
+      showHeaderClock = settings.showClock;
+      applyUiSettings();
+    }
+
+    function resetToDefaults() {
+      localStorage.removeItem("ultra-launcher-custom-sites");
+      localStorage.removeItem("ultra-launcher-theme");
+      localStorage.removeItem("ultra-launcher-settings");
+
+      launcherTabName = DEFAULT_TAB_NAME;
+      useCloakedTabs = true;
+      showHeaderClock = true;
+      allSites = [...starterSites];
+      activeIndex = 0;
+      searchInput.value = "";
+
+      applyTheme(DEFAULT_THEME_ID);
+      applyUiSettings();
+      filterSites();
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function normalizeUrl(url) {
+      const value = String(url || "").trim();
+      if (!value) return "";
+      return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    }
+
+    function openCloaked(url) {
+      const targetUrl = normalizeUrl(url);
+      if (!targetUrl) return;
+      const cloakedTab = window.open("about:blank", "_blank");
+      if (!cloakedTab) return;
+
+      cloakedTab.document.title = launcherTabName;
+      cloakedTab.document.documentElement.style.margin = "0";
+      cloakedTab.document.documentElement.style.height = "100%";
+      cloakedTab.document.body.style.margin = "0";
+      cloakedTab.document.body.style.height = "100%";
+      cloakedTab.document.body.style.background = "#02030a";
+
+      const frame = cloakedTab.document.createElement("iframe");
+      frame.src = targetUrl;
+      frame.style.width = "100%";
+      frame.style.height = "100%";
+      frame.style.border = "0";
+      frame.style.display = "block";
+      frame.referrerPolicy = "no-referrer";
+      frame.allow = "fullscreen";
+      cloakedTab.document.body.appendChild(frame);
+    }
+
+    function openSite(url) {
+      const targetUrl = normalizeUrl(url);
+      if (!targetUrl) return;
+      if (useCloakedTabs) {
+        openCloaked(targetUrl);
+        return;
+      }
+      window.open(targetUrl, "_blank", "noopener");
+    }
+
+    function cloakLauncher() {
+      openCloaked(window.location.href);
+    }
+
+    function openHtmlCodeInTab(htmlCode) {
+      const tab = window.open("about:blank", "_blank");
+      if (!tab) return;
+      tab.document.open();
+      tab.document.write(htmlCode);
+      tab.document.close();
+    }
+
+    function renderTiles(list) {
+      grid.innerHTML = "";
+
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "col-span-full grid place-items-center rounded-md border border-cyan-300/25 bg-slate-900/55 p-8 text-center text-slate-300";
+        empty.textContent = "No websites match your search.";
+        grid.appendChild(empty);
+        return;
+      }
+
+      list.forEach((site, index) => {
+        const safeTitle = escapeHtml(site.title);
+        const safeSubtitle = escapeHtml(site.subtitle || site.url);
+        const tile = document.createElement("button");
+        tile.className = "launch-tile relative aspect-[16/6] min-h-24 rounded-md p-3 text-left";
+        tile.dataset.index = index;
+        tile.dataset.url = site.url;
+        tile.type = "button";
+        tile.innerHTML = `
+          <div class="absolute inset-0 rounded-md bg-gradient-to-br ${site.accent}"></div>
+          <div class="relative z-10">
+            <p class="text-[10px] uppercase tracking-[0.2em] text-cyan-100/75">Site</p>
+            <h3 class="mt-1 text-base font-bold leading-tight text-white">${safeTitle}</h3>
+            <p class="mt-0.5 text-xs text-slate-200/85">${safeSubtitle}</p>
+          </div>
+        `;
+
+        tile.addEventListener("click", () => openSite(site.url));
+        tile.addEventListener("mouseenter", () => setActive(index));
+        grid.appendChild(tile);
+      });
+
+      activeIndex = Math.min(activeIndex, list.length - 1);
+      setActive(activeIndex);
+    }
+
+    function setActive(index) {
+      const tiles = [...grid.querySelectorAll(".launch-tile")];
+      tiles.forEach((tile) => tile.classList.remove("active"));
+      const activeTile = tiles[index];
+      if (!activeTile) return;
+      activeTile.classList.add("active");
+      activeTile.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      activeIndex = index;
+    }
+
+    function filterSites() {
+      const query = searchInput.value.trim().toLowerCase();
+      filteredSites = allSites.filter((site) => {
+        return site.title.toLowerCase().includes(query) || site.url.toLowerCase().includes(query);
+      });
+      activeIndex = 0;
+      renderTiles(filteredSites);
+    }
+
+    function clockTick() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("date").textContent = now.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+    }
+
+    function moveActive(delta) {
+      if (!filteredSites.length) return;
+      const columns = getColumnCount();
+      let next = activeIndex + delta;
+      if (delta === 1 || delta === -1) next = activeIndex + delta;
+      if (delta === columns || delta === -columns) next = activeIndex + delta;
+      if (next < 0) next = 0;
+      if (next >= filteredSites.length) next = filteredSites.length - 1;
+      setActive(next);
+    }
+
+    function getColumnCount() {
+      return window.matchMedia("(min-width: 1536px)").matches
+        ? 4
+        : window.matchMedia("(min-width: 1280px)").matches
+        ? 4
+        : window.matchMedia("(min-width: 1024px)").matches
+        ? 3
+        : window.matchMedia("(min-width: 640px)").matches
+        ? 2
+        : 1;
+    }
+
+    addSiteButton.addEventListener("click", () => {
+      siteTitleInput.value = "";
+      siteUrlInput.value = "https://";
+      dialog.showModal();
+      setTimeout(() => siteTitleInput.focus(), 40);
+    });
+
+    htmlOpenerButton.addEventListener("click", () => {
+      htmlDialog.showModal();
+      setTimeout(() => htmlCodeInput.focus(), 40);
+    });
+
+    settingsButton.addEventListener("click", () => {
+      settingsDialog.showModal();
+    });
+
+    cloakLauncherButton.addEventListener("click", cloakLauncher);
+
+    openHtmlButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      const code = htmlCodeInput.value;
+      if (!code.trim()) return;
+      openHtmlCodeInTab(code);
+      htmlDialog.close();
+    });
+
+    gateAnswerInput.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      checkGateAnswer();
+    });
+
+    gateAnswerInput.addEventListener("input", checkGateAnswer);
+
+    tabNameInput.addEventListener("input", () => {
+      launcherTabName = tabNameInput.value.trim() || DEFAULT_TAB_NAME;
+      applyUiSettings();
+      saveUiSettings();
+    });
+
+    resetDefaultsButton.addEventListener("click", () => {
+      resetToDefaults();
+      settingsDialog.close();
+    });
+
+    cloakToggle.addEventListener("change", () => {
+      useCloakedTabs = cloakToggle.checked;
+      saveUiSettings();
+    });
+
+    clockToggle.addEventListener("change", () => {
+      showHeaderClock = clockToggle.checked;
+      applyUiSettings();
+      saveUiSettings();
+    });
+
+    saveSiteButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      const title = siteTitleInput.value.trim();
+      const rawUrl = siteUrlInput.value.trim();
+      const normalized = normalizeUrl(rawUrl);
+      if (!title || !normalized) return;
+
+      try {
+        new URL(normalized);
+      } catch {
+        siteUrlInput.focus();
+        return;
+      }
+
+      const site = {
+        title,
+        url: normalized,
+        subtitle: "Custom shortcut",
+        accent: "from-cyan-500/25 to-blue-300/15"
+      };
+
+      const existingCustom = loadCustomSites();
+      existingCustom.push(site);
+      localStorage.setItem("ultra-launcher-custom-sites", JSON.stringify(existingCustom));
+      allSites.push(site);
+      filterSites();
+      dialog.close();
+    });
+
+    searchInput.addEventListener("input", filterSites);
+
+    document.addEventListener("keydown", (event) => {
+      if (!hasEnteredLauncher) {
+        return;
+      }
+
+      if (dialog.open || htmlDialog.open || settingsDialog.open) {
+        if (event.key === "Escape") {
+          if (dialog.open) dialog.close();
+          if (htmlDialog.open) htmlDialog.close();
+          if (settingsDialog.open) settingsDialog.close();
+        }
+        return;
+      }
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        moveActive(1);
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        moveActive(-1);
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        const cols = getColumnCount();
+        moveActive(cols);
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        const cols = getColumnCount();
+        moveActive(-cols);
+      }
+      if (event.key === "Enter") {
+        const target = filteredSites[activeIndex];
+        if (target) openSite(target.url);
+      }
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    initUiSettings();
+    initTheme();
+    gateAnswerInput.focus();
+    clockTick();
+    setInterval(clockTick, 1000);
+    filterSites();
+  </script>
+</body>
+</html>
